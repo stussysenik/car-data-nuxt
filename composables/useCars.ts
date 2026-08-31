@@ -9,6 +9,8 @@ export interface Filters {
   sortBy: 'price-asc' | 'price-desc' | 'year-desc' | 'mileage-asc'
 }
 
+export const ITEMS_PER_PAGE = 2
+
 export function useCars() {
   const allCars = ref(cars) as Ref<Car[]>
 
@@ -22,7 +24,6 @@ export function useCars() {
   const filterAndSort = (filters: Filters): Car[] => {
     let result = [...allCars.value]
 
-    // Search
     if (filters.search) {
       const q = filters.search.toLowerCase()
       result = result.filter(c =>
@@ -30,20 +31,16 @@ export function useCars() {
       )
     }
 
-    // Make filter
     if (filters.make) {
       result = result.filter(c => c.make === filters.make)
     }
 
-    // Fuel filter
     if (filters.fuel) {
       result = result.filter(c => c.fuel === filters.fuel)
     }
 
-    // Price range
     result = result.filter(c => c.price >= filters.minPrice && c.price <= filters.maxPrice)
 
-    // Sort
     switch (filters.sortBy) {
       case 'price-asc': result.sort((a, b) => a.price - b.price); break
       case 'price-desc': result.sort((a, b) => b.price - a.price); break
@@ -56,5 +53,14 @@ export function useCars() {
 
   const getById = (id: string): Car | undefined => cars.find(c => c.id === id)
 
-  return { allCars, makes, fuels, priceRange, filterAndSort, getById }
+  function paginate(items: Car[], page: number): Car[] {
+    const start = (page - 1) * ITEMS_PER_PAGE
+    return items.slice(start, start + ITEMS_PER_PAGE)
+  }
+
+  function totalPages(items: Car[]): number {
+    return Math.max(1, Math.ceil(items.length / ITEMS_PER_PAGE))
+  }
+
+  return { allCars, makes, fuels, priceRange, filterAndSort, getById, paginate, totalPages }
 }

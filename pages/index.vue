@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Filters } from '~/composables/useCars'
 
-const { filterAndSort, priceRange } = useCars()
+const { filterAndSort, paginate, totalPages, priceRange } = useCars()
 
 const filters = ref<Filters>({
   search: '',
@@ -12,47 +12,89 @@ const filters = ref<Filters>({
   sortBy: 'price-asc'
 })
 
-const results = computed(() => filterAndSort(filters.value))
-const resultCount = computed(() => results.value.length)
+const currentPage = ref(1)
+
+const allResults = computed(() => filterAndSort(filters.value))
+const pageCount = computed(() => totalPages(allResults.value))
+
+// Each spread shows 2 pages: odd on left, even on right
+// Spread 1 = pages 1 (left) + 2 (right)
+// Spread 2 = pages 3 (left) + 4 (right)
+const currentSpread = computed(() => currentPage.value)
+
+const leftPageNum = computed(() => (currentSpread.value - 1) * 2 + 1)
+const rightPageNum = computed(() => (currentSpread.value - 1) * 2 + 2)
+
+const leftCars = computed(() => paginate(allResults.value, leftPageNum.value))
+const rightCars = computed(() => paginate(allResults.value, rightPageNum.value))
+
+const totalVehicles = computed(() => allResults.value.length)
+
+function prevSpread() {
+  if (currentPage.value > 1) currentPage.value--
+}
+
+function nextSpread() {
+  if (currentPage.value < pageCount.value) currentPage.value++
+}
+
+function goToCar(id: string) {
+  navigateTo(`/car/${id}`)
+}
+
+// Reset to spread 1 when filters change
+watch(filters, () => {
+  currentPage.value = 1
+}, { deep: true })
 </script>
 
 <template>
-  <div class="max-w-7xl mx-auto px-6 py-8">
-    <!-- Hero / value prop -->
-    <section class="mb-8">
-      <h1 class="text-2xl font-bold tracking-tight">Find your car.</h1>
-      <p class="text-sm text-zinc-500 mt-1">Clean data. Honest pricing. No distraction.</p>
+  <div class="max-w-4xl mx-auto px-6 py-8">
+    <!-- Header -->
+    <section class="mb-6">
+      <h1 class="text-xl font-bold tracking-tight">Vehicle Catalog</h1>
+      <p class="text-sm text-zinc-500 mt-0.5">{{ totalVehicles }} vehicles · Browse by the spread</p>
     </section>
 
     <!-- Search -->
-    <div class="mb-6">
+    <div class="mb-4">
       <SearchBar v-model="filters.search" />
     </div>
 
-    <!-- Layout: sidebar + grid -->
-    <div class="flex gap-8">
-      <!-- Filters -->
-      <div class="w-48 shrink-0 hidden md:block">
-        <FilterPanel v-model="filters" />
-      </div>
+    <!-- Filters -->
+    <div class="mb-6">
+      <FilterPanel v-model="filters" />
+    </div>
 
-      <!-- Results -->
-      <div class="flex-1">
-        <div class="flex items-center justify-between mb-4">
-          <p class="text-sm text-zinc-500">{{ resultCount }} vehicles</p>
-        </div>
+    <!-- Book spread -->
+    <div v-if="allResults.length" class="relative">
+      <BookSpread
+        :left-cars="leftCars"
+        :right-cars="rightCars"
+        :left-page-num="leftPageNum"
+        :right-page-num="rightPageNum"
+        :is-first-spread="currentSpread === 1"
+        @select="goToCar"
+      />
 
-        <div v-if="results.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <CarCard v-for="car in results" :key="car.id" :car="car" />
-        </div>
+      <!-- Page flip navigation -->
+      <PageFlip
+        :current-page="currentSpread"
+        :total-pages="Math.ceil(pageCount / 2)"
+        @prev="prevSpread"
+        @next="nextSpread"
+      />
+    </div>
 
-        <div v-else class="text-center py-16">
-          <p class="text-zinc-400 text-sm">No vehicles match your criteria.</p>
-          <button @click="filters.search = ''; filters.make = ''; filters.fuel = ''" class="mt-2 text-xs text-zinc-500 underline hover:text-zinc-700">
-            Clear filters
-          </button>
-        </div>
-      </div>
+    <!-- Empty state -->
+    <div v-else class="text-center py-24">
+      <p class="text-zinc-400 text-sm">No vehicles match your criteria.</p>
+      <button
+        @click="filters.search = ''; filters.make = ''; filters.fuel = ''"
+        class="mt-2 text-xs text-zinc-500 underline hover:text-zinc-700"
+      >
+        Clear filters
+      </button>
     </div>
   </div>
 </template>

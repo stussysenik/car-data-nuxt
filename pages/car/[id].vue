@@ -16,13 +16,13 @@ const formatDate = (d: string) => new Date(d).toLocaleDateString('en-GB', { day:
 <template>
   <div class="max-w-4xl mx-auto px-6 py-8" v-if="car">
     <!-- Back link -->
-    <NuxtLink to="/" class="text-xs text-zinc-400 hover:text-zinc-600 underline mb-6 inline-block">
-      ← Back to listings
+    <NuxtLink to="/" class="text-xs text-zinc-400 hover:text-zinc-600 underline mb-6 inline-block font-mono">
+      ← Back to catalog
     </NuxtLink>
 
     <div class="grid md:grid-cols-2 gap-8">
       <!-- Image area -->
-      <div class="aspect-[4/3] bg-zinc-100 rounded-lg flex items-center justify-center">
+      <div class="aspect-[4/3] bg-zinc-100 rounded-lg flex items-center justify-center border border-zinc-200">
         <span class="text-6xl text-zinc-200">🚗</span>
       </div>
 
