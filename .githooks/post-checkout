@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Post-checkout hook: context-aware reminders
+set -euo pipefail
+
+PREV_HEAD="$1"
+NEW_HEAD="$2"
+BRANCH_SWITCH="$3"
+
+if [[ "$BRANCH_SWITCH" != "1" ]]; then
+  exit 0
+fi
+
+BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || echo "detached HEAD")
+echo ""
+echo "━━━ 🔀 Now on: $BRANCH ━━━"
+echo ""
+git log --oneline -5 2>/dev/null || echo "  (no commits yet)"
+
+if [[ "$BRANCH" == "main" ]]; then
+  echo ""
+  echo "💡 You're on main. To start work:"
+  echo "   git checkout -b feature/<name>"
+  echo "   git checkout -b fix/<name>"
+fi
+
+exit 0

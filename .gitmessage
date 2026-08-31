@@ -1,0 +1,17 @@
+# <type>(<scope>): <subject>   — max 50 chars, imperative mood
+#
+#  Types:   feat | fix | refactor | docs | test | chore | wip | savepoint
+#  Scopes:  core | data | ui | routes | api | config | deps | worktree
+#
+#  Examples:
+#    feat(core): add projection scoring
+#    fix(ui): resolve ring color at 95+
+#    refactor(data): unify api filter pipeline
+#
+# Body — what changed and why (wrap at 72 chars):
+
+
+
+# Footer — refs, co-authors, breaking changes:
+#   Refs: #42
+#   BREAKING CHANGE: <description>
