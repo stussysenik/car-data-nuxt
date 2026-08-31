@@ -1,6 +1,3 @@
 {
-  "framework": "nuxtjs",
-  "buildCommand": "node --experimental-sqlite ./node_modules/.bin/nuxt build",
-  "installCommand": "pnpm install",
-  "outputDirectory": ".output/public"
+  "framework": "nuxtjs"
 }
