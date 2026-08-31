@@ -10,15 +10,5 @@ export default defineNuxtConfig({
         { name: 'description', content: 'Real vehicle data. Longevity scores. Repair costs. Market position. No noise.' }
       ]
     }
-  },
-  nitro: {
-    externals: {
-      inline: ['better-sqlite3']
-    }
-  },
-  vite: {
-    optimizeDeps: {
-      exclude: ['better-sqlite3']
-    }
   }
 })

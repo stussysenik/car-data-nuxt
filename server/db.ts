@@ -1,9 +1,6 @@
-import Database from 'better-sqlite3'
+import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { createRequire } from 'node:module'
-
-const require = createRequire(import.meta.url)
 
 export interface Car {
   id: string
@@ -54,16 +51,14 @@ const DB_PATH = resolve(DATA_DIR, 'marketplace.db')
 const SCHEMA_PATH = resolve(DATA_DIR, 'schema.sql')
 const SEED_PATH = resolve(DATA_DIR, 'cars.json')
 
-let _db: Database.Database | null = null
+let _db: DatabaseSync | null = null
 
-function getDb(): Database.Database {
+function getDb(): DatabaseSync {
   if (_db) return _db
 
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const DatabaseClass = require('better-sqlite3') as typeof Database
-  _db = new DatabaseClass(DB_PATH)
-  _db.pragma('journal_mode = WAL')
-  _db.pragma('foreign_keys = ON')
+  _db = new DatabaseSync(DB_PATH)
+  _db.exec('PRAGMA journal_mode = WAL')
+  _db.exec('PRAGMA foreign_keys = ON')
 
   const schema = readFileSync(SCHEMA_PATH, 'utf-8')
   _db.exec(schema)
@@ -74,9 +69,9 @@ function getDb(): Database.Database {
   return _db
 }
 
-function seedFromJSON(db: Database.Database): void {
-  const count = (db.prepare('SELECT COUNT(*) AS c FROM cars').get() as { c: number }).c
-  if (count > 0) return
+function seedFromJSON(db: DatabaseSync): void {
+  const count = db.prepare('SELECT COUNT(*) AS c FROM cars').get() as { c: number }
+  if (count.c > 0) return
 
   const json = JSON.parse(readFileSync(SEED_PATH, 'utf-8'))
   if (!Array.isArray(json)) return
@@ -92,7 +87,8 @@ function seedFromJSON(db: Database.Database): void {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
 
-  const tx = db.transaction(() => {
+  db.exec('BEGIN')
+  try {
     for (const c of json as Array<Record<string, unknown>>) {
       carStmt.run(
         c.id as string, c.make as string, c.model as string, (c.trim as string) ?? null,
@@ -106,16 +102,20 @@ function seedFromJSON(db: Database.Database): void {
 
       const failures = (c.common_failures as Array<Record<string, unknown>>) ?? []
       for (const f of failures) {
+        const difficulty = ((f.difficulty as string) ?? '').toLowerCase() === 'diy' ? 'DIY' : 'shop'
         repairStmt.run(
           c.id as string, f.part as string, (f.category as string) ?? 'other',
           f.trigger_km as number, f.cost_czk as number, (f.labor_hours as number) ?? null,
-          (f.difficulty as string) ?? null, (f.cost_trend as string) ?? null,
+          difficulty, (f.cost_trend as string) ?? null,
           (f.aftermarket_cost_czk as number) ?? null, (f.used_cost_czk as number) ?? null
         )
       }
     }
-  })
-  tx()
+    db.exec('COMMIT')
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
 }
 
 function crc32(str: string): number {
@@ -131,7 +131,7 @@ function crc32(str: string): number {
   return ~crc >>> 0
 }
 
-function recomputeMarketStats(db: Database.Database): void {
+function recomputeMarketStats(db: DatabaseSync): void {
   db.exec('DELETE FROM market_stats')
   const cars = db.prepare('SELECT id, make, model, year, price_czk FROM cars').all() as Array<{
     id: string; make: string; model: string; year: number; price_czk: number
@@ -144,7 +144,8 @@ function recomputeMarketStats(db: Database.Database): void {
   `)
   const now = new Date().toISOString()
 
-  const tx = db.transaction(() => {
+  db.exec('BEGIN')
+  try {
     for (const c of cars) {
       const hash = Math.abs(crc32(c.id))
       const variancePct = ((hash % 25) - 12) / 100
@@ -154,8 +155,11 @@ function recomputeMarketStats(db: Database.Database): void {
       const listingsCount = (hash % 38) + 12
       stmt.run(c.make, c.model, c.year, benchmarkAvg, minP, maxP, listingsCount, now)
     }
-  })
-  tx()
+    db.exec('COMMIT')
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
 }
 
 export function getAllCars(): Car[] {
