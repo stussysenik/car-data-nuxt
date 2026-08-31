@@ -18,7 +18,7 @@ const { data: facets } = await useFetch('/api/facets')
 
     <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <h1 class="text-2xl font-bold text-zinc-900 tracking-tight">Database</h1>
-      <p class="text-sm text-zinc-500 mt-1">SQLite · WAL mode · 208 vehicles with repair intelligence</p>
+      <p class="text-sm text-zinc-500 mt-1">Pre-computed JSON · 208 vehicles with repair intelligence</p>
 
       <!-- Stats grid -->
       <div v-if="stats" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-8">
@@ -54,7 +54,9 @@ const { data: facets } = await useFetch('/api/facets')
         <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
           <span class="px-3 py-1.5 bg-zinc-100 rounded-lg text-zinc-700">cars.json</span>
           <span class="text-zinc-300">→</span>
-          <span class="px-3 py-1.5 bg-blue-50 text-blue-700 rounded-lg">SQLite (WAL)</span>
+          <span class="px-3 py-1.5 bg-amber-50 text-amber-700 rounded-lg">enrich script</span>
+          <span class="text-zinc-300">→</span>
+          <span class="px-3 py-1.5 bg-blue-50 text-blue-700 rounded-lg">cars.enriched.json</span>
           <span class="text-zinc-300">→</span>
           <span class="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-lg">Nuxt Server API</span>
           <span class="text-zinc-300">→</span>
@@ -62,12 +64,12 @@ const { data: facets } = await useFetch('/api/facets')
         </div>
         <div class="mt-4 grid sm:grid-cols-2 gap-4 text-xs text-zinc-500">
           <div>
-            <p class="font-semibold text-zinc-700 mb-1">SQLite (better-sqlite3)</p>
+            <p class="font-semibold text-zinc-700 mb-1">Pre-computed data pipeline</p>
             <ul class="space-y-0.5">
-              <li>• WAL mode for concurrent reads</li>
-              <li>• Seeded from JSON on first boot</li>
-              <li>• Indexed: make, price, longevity</li>
-              <li>• Derived market stats via CRC32</li>
+              <li>• Enriched at build time (market stats, repairs)</li>
+              <li>• Deterministic CRC32-based market variance</li>
+              <li>• Single JSON file, no runtime DB needed</li>
+              <li>• Instant cold start on Vercel</li>
             </ul>
           </div>
           <div>

@@ -3,6 +3,9 @@
   "private": true,
   "packageManager": "pnpm@10.33.0",
   "scripts": {
+    "enrich": "node scripts/enrich-data.js",
+    "predev": "node scripts/enrich-data.js",
+    "prebuild": "node scripts/enrich-data.js",
     "dev": "nuxt dev",
     "build": "nuxt build",
     "preview": "nuxt preview",
